@@ -1,0 +1,562 @@
+RESULTADO COMPLETO DE PRUEBAS - Analista IA v3.0 (hechos 2.0, prompt 2.3)
+Entorno: nube de Claude (Linux), NO el PC del usuario. Supabase y Ollama: SIMULADOS.
+Nota: '(se esperaba ValueError y se obtuvo KeyError)' la imprime a propósito la prueba de regresión de raises().
+
+### 1) Python 3.14.6 | pandas 3.1.2 | numpy 2.5.5 | requests 2.34.2 | exchange_calendars 4.13.4 - todos los warnings como errores (-W error)
+
+############################################################
+GRUPO 1 - PRUEBAS AISLADAS DEL ANALISTA (sin dashboard_data ni Supabase)
+############################################################
+PASS  importar el analista no carga módulos de Supabase/datos (cargados: [])
+
+=== A. analyst_facts: cálculos deterministas ===
+PASS  compute_facts no modifica el historial recibido
+PASS  variación 5 sesiones = -1.91% con base 738.86 (2026-12-02)
+PASS  variación 21 sesiones = -3.71%
+PASS  racha actual: 2 sesiones al alza
+PASS  últimas 5 variaciones: 3 al alza, 2 a la baja
+PASS  cambios diarios de las últimas sesiones correctos [1.62, 0.63, 0.84, -0.03, 0.04, -1.5, -0.95, 0.45, 0.05]
+PASS  RSI 44.0: zona Neutra y Bajo 50
+PASS  cambio de RSI entre los últimos 5 valores = -5.7 puntos
+PASS  sesiones con RSI en extremos del historial = 0
+PASS  condiciones objetivas del caso SPY
+PASS  frescura: Al día con 1 día de rezago
+PASS  verificación cruzada: variaciones almacenadas y recalculadas coherentes
+PASS  distancias a máximo (-6.97%) y mínimo (+5.07%) del período
+PASS  contexto declara que los extremos no son soportes/resistencias
+PASS  niveles de soporte/resistencia: no calculados (gancho presente)
+PASS  contexto incluye racha y estado de frescura
+PASS  tendencia almacenada coherente con la regla; sin advertencias de datos
+PASS  SPY: huecos de 2-3 días (fin de semana, feriado) se consideran continuos
+PASS  duración del historial calculada a partir de los datos (128 registros, unos 6 meses)
+
+=== B. analyst_facts: casos límite y calidad de datos ===
+PASS  un solo registro: sin variaciones ni racha, sin errores
+PASS  historial corto: sin variación de 21 sesiones y con advertencia
+PASS  sin columnas de indicadores: condiciones = n/d
+PASS  cierre en cero: registro descartado, advertencia y sin infinitos
+PASS  último cierre = 0: no se presenta una caída de -100% (se usa el último cierre válido)
+PASS  cierre negativo: descartado, sin variaciones imposibles
+PASS  NaN descartados, duplicados resueltos y orden corregido
+PASS  registros descartados y fechas duplicadas se informan
+PASS  duplicados con orden estable: siempre gana el último registro recibido (3000 fechas)
+PASS  fechas con zona horaria (texto): sin error de resta tz
+PASS  Timestamps con zona: se conserva el día almacenado (no se desplaza a UTC)
+PASS  formatos de fecha ISO mixtos: no se pierden registros
+PASS  fecha no interpretable: descartada y advertida
+PASS  fechas como objetos date de Python
+PASS  instrumento sin 'sector': n/d en lugar de error
+PASS  today como Timestamp: fecha de consulta sin hora
+PASS  today como datetime con zona: sin error
+PASS  rezago de 21 días: Desactualizado
+PASS  frescura en SESIONES (XNYS): 1 sesión sin dato = Al día; 2 sesiones (jue y vie) = Desactualizado
+PASS  sin calendario (CLP=X): se mantiene el umbral en días corridos (4 Al día, 5 Desactualizado)
+PASS  último dato en el futuro: estado Fecha futura y advertencia
+PASS  variación almacenada incoherente: advertencia
+PASS  tendencia almacenada incoherente con cierre/SMA: advertencia
+PASS  historial vacío: FactsError
+PASS  solo cierres no positivos: FactsError
+PASS  faltan columnas: FactsError
+PASS  historial None: FactsError
+
+=== B2. analyst_facts: continuidad, valores no finitos e indicadores inválidos ===
+PASS  registro inválido entre dos válidos: la racha no lo cruza ({'direction': 'al alza', 'length': 3})
+PASS  el cambio que cruza el registro descartado se marca como NO continuo
+PASS  el contexto no presenta ese cambio como sesión diaria
+PASS  conteo de últimas 5 variaciones: solo las 3 continuas verificables
+PASS  variación de 5 registros que cruza el hueco: se advierte que no son sesiones verificadas
+PASS  advertencia de intervalos no continuos
+PASS  sesiones ausentes (14 días sin datos): la racha no cruza el hueco y se advierte con el calendario
+PASS  último cambio no continuo: sin racha ni 'última sesión al alza'
+PASS  último cambio no continuo: no se compara con la variación diaria almacenada
+PASS  el validador solo usa los cambios continuos más recientes
+PASS  afirmación sobre más sesiones que las verificables: no se evalúa (no hay falsa contradicción)
+PASS  cierre inf: registro descartado, sin infinitos
+PASS  cierre -inf: registro descartado, sin infinitos
+PASS  cierre nan: registro descartado, sin infinitos
+PASS  rsi14 = inf: tratado como sin dato y advertido
+PASS  sma20 = -inf: tratado como sin dato y advertido
+PASS  return_daily_pct = inf: tratado como sin dato y advertido
+PASS  RSI fuera de 0-100: descartado (no se clasifica como sobrecompra)
+PASS  SMA20 <= 0: descartada, sin distancias imposibles
+PASS  SMA20 que no es la media de sus 20 cierres: DIFIERE, se muestra sin corregir y se advierte
+PASS  SMA50 con menos de 50 registros: no se evalúa su rango
+PASS  historial de 2 años: la duración informada es dinámica (unos 24 meses)
+PASS  historial corto: duración en días
+PASS  el prompt ya no fija una duración de 6 meses (versión 2.3)
+
+=== B3. Continuidad: efecto en condiciones y contexto, fechas no interpretables, huecos ===
+PASS  ventana de 5 no continua: el valor numérico existe, pero la condición 'positiva' queda n/d
+PASS  la condición no continua no aparece como señal favorable ni desfavorable
+PASS  el contexto nombra la cifra como registros no continuos y explica por qué no se evalúa
+PASS  ventana de 21 no continua: n/d; ventana de 5 continua: se evalúa (Sí)
+PASS  SPY (ventanas continuas): las variaciones de 5 y 21 sesiones se evalúan normalmente
+PASS  el validador advierte si el texto presenta la variación no continua como sesiones
+PASS  citarla como registros (como dice el contexto): sin advertencia
+PASS  fecha no interpretable entre dos válidas: ese tramo no es continuo (no se unen períodos)
+PASS  advertencia de registro sin fecha ubicado por el orden de llegada
+PASS  historial en orden descendente: el registro sin fecha también se ubica
+PASS  historial desordenado con fecha no interpretable: ninguna continuidad se declara verificada
+PASS  registro sin fecha al final: se advierte que podría ser el más reciente
+PASS  registro sin fecha al inicio: no rompe la secuencia posterior
+PASS  SAP.DE (XETR): Viernes Santo y Lunes de Pascua son festivos, no datos faltantes
+PASS  SPY (XNYS): el Lunes de Pascua sí es sesión: falta 1 sesión
+PASS  CLP=X (sin calendario): hueco de 5 días no continuo y declarado como no verificado
+PASS  viernes -> martes con lunes festivo (MLK, XNYS): continuo
+PASS  la limitación de calendario se documenta en el contexto (verificado / no verificado)
+
+=== B4. Verificación cruzada mensual con ventana no continua ===
+PASS  ventana de 21 no continua: return_monthly_pct NO se compara con ella (solo con retornos verificables)
+PASS  return_monthly_pct que no coincide con ningún retorno verificable: se advierte (sin falso 'difiere')
+PASS  el contexto presenta return_monthly_pct como NO verificable
+PASS  sin calendario y con ventana de 21 no continua: return_monthly_pct no verificable (se deja constancia)
+PASS  ventana continua: la comparación se mantiene y detecta la diferencia
+PASS  gancho de niveles: se renderizan cuando existen
+
+=== B5. Calendarios bursátiles, retornos de mes calendario y verificación de indicadores ===
+PASS  universo de prueba = 49 instrumentos documentados
+PASS  calendario asignado a cada instrumento del universo 
+PASS  todos los calendarios asignados existen en exchange_calendars
+PASS  mercados sin calendario confirmado o símbolos desconocidos: NO verificados (no se inventa calendario)
+PASS  SPY: continuidad verificada con XNYS y declarada en el contexto
+PASS  BTC-USD (24/7): fin de semana continuo; el 2026-12-07 faltante rompe la racha
+PASS  registro en un feriado: se advierte
+PASS  sin exchange_calendars: continuidad en días corridos, declarada como NO verificada; retornos de mes no verificables
+PASS  7203.T con dato del día siguiente (hora de Tokio): Al día, con aviso de diferencia horaria
+PASS  dato 2 días posterior a la fecha local: sigue siendo FECHA FUTURA
+PASS  datos hasta noviembre consultados en diciembre: se rotula 'mes del último dato', no 'mes en curso'
+PASS  retorno del mes en curso = cierre 2026-12-09 / cierre 2026-11-30 - 1 (-1.11%)
+PASS  retorno del último mes completo = 2026-11-30 / 2026-10-30 - 1 (-3.87%)
+PASS  el contexto etiqueta cada período por separado
+PASS  sin el cierre del último día hábil del mes anterior: retorno del mes en curso NO verificable
+PASS  return_monthly_pct igual al retorno del mes en curso: se identifica como tal (no como 21 sesiones)
+PASS  SPY coherente: SMA20, SMA50 y RSI14 almacenados VERIFICADOS contra los cierres
+PASS  SMA50 y RSI14 que no coinciden con los cierres: DIFIERE, y se informan los valores almacenados sin corregir
+PASS  tolerancia de redondeo: SMA a 2 decimales se considera VERIFICADA
+PASS  40 registros: SMA20 verificable; SMA50 y RSI14 NO verificables (no se declaran verificados)
+PASS  sin RSI almacenado: SIN DATO (no se inventa)
+PASS  estado de la tendencia determinista: COHERENTE / CONFLICTO / SOLO_ALMACENADA / SOLO_CALCULADA / NO_DISPONIBLE
+PASS  _field: listas, diccionarios, NaN y vacíos -> n/d; números -> texto
+PASS  _field: instrumento None -> n/d sin error
+
+=== C. Validador con el análisis REAL de SPY (regresión de las 4 observaciones) ===
+PASS  detecta CONTRADICE_DATOS: obs.1: 'últimos 5 cierres… descendente' contradice 3 al alza / 2 a la baja
+PASS  detecta SOPORTE_RESISTENCIA: obs.2: afirma 'soporte' sin niveles calculados
+PASS  detecta PRESION_SIN_VOLUMEN: presión vendedora sin volumen
+PASS  detecta FRESCURA_CONTRADICE: 'desactualizados' con dato al día
+PASS  detecta ETIQUETA_DESCONOCIDA: obs.4: etiquetas improvisadas ([ADVERTENCIA], [FALTA DATOS])
+PASS  detecta ETIQUETA_FUERA_DE_SECCION: obs.4: [HECHO] usado en secciones 4 y 5
+PASS  detecta MAXMIN_HISTORICO: 'máximo histórico reciente'
+PASS  detecta CONCLUYENTE: 'confirman'
+PASS  detecta INTENSIFICADOR: 'significativamente'
+PASS  detecta ESCENARIO_AUSENTE: falta un escenario (no hay escenario lateral explícito)
+PASS  CONTRADICE_DATOS en secciones 2 y 5 (obtenido [2, 5])
+PASS  no marca cifras ni fechas válidas; sí detecta que llama 'mensual' al retorno de 21 sesiones (-3.71%)
+PASS  no marca como error las negaciones 'no está en sobreventa ni sobrecompra'
+PASS  el análisis real no contiene recomendaciones ni predicciones
+PASS  advertencias con severidad, código, mensaje, extracto y sección
+
+=== D. Validador: respuesta limpia y respuestas defectuosas simuladas ===
+PASS  respuesta bien formada: 0 advertencias altas/medias []
+PASS  decimal inventado (52.3) detectado
+PASS  entero inventado (RSI14 52) detectado
+PASS  porcentaje entero inventado (9%) detectado
+PASS  conteo entero inventado (37) detectado
+PASS  signo cambiado (+3.71% frente a -3.71%) detectado
+PASS  cifra sin signo o con el signo correcto: no se marca
+PASS  enteros presentes en el contexto (128, 14, 6, 5, 21): no se marcan
+PASS  coma decimal (724,75) se interpreta bien
+PASS  fecha inventada detectada
+PASS  cifra en métrica equivocada: valor de la SMA50 atribuido a la SMA20
+PASS  cifra en métrica equivocada: umbral 50.0 presentado como RSI14
+PASS  cifra en métrica equivocada: valor de la SMA20 presentado como cierre
+PASS  cifra en métrica equivocada: cierre de otra fecha
+PASS  cifra en métrica equivocada: cierre reciente presentado como mínimo del período
+PASS  sin falso positivo de cifra/métrica: SMA20 y SMA50: 730.70 y 751.28.
+PASS  sin falso positivo de cifra/métrica: Cierre del 2026-12-04: 728.08.
+PASS  sin falso positivo de cifra/métrica: Variación de 5 sesiones: -1.91% (del cierre 738.86 d
+PASS  sin falso positivo de cifra/métrica: Máximo de cierre del período: 779.09 (2026-10-06); c
+PASS  sin falso positivo de cifra/métrica: RSI14 en el historial: mínimo 42.0, máximo 50.0; cam
+PASS  sin falso positivo de cifra/métrica: Distancia del cierre a SMA20: -0.81%.
+PASS  sin falso positivo de cifra/métrica: RSI14 sobre 50: No.
+PASS  SIGNO_CONTRADICE: 'subió' con variación de 21 sesiones negativa
+PASS  SIGNO_CONTRADICE: signo negativo con variación diaria positiva
+PASS  SIGNO_CONTRADICE: 'por encima' con distancia negativa
+PASS  SIGNO_CONTRADICE: 'por debajo del mínimo' con distancia positiva
+PASS  SIGNO_CONTRADICE: signo cambiado en una fecha concreta
+PASS  SIGNO_CONTRADICE: RSI 'subió' con cambio negativo
+PASS  CIFRA_METRICA_DISTINTA: variación de 21 sesiones atribuida a 5 sesiones
+PASS  CIFRA_METRICA_DISTINTA: distancia a SMA50 atribuida a SMA20
+PASS  CIFRA_METRICA_DISTINTA: cambio de RSI distinto del calculado
+PASS  CIFRA_METRICA_DISTINTA: RSI de otra fecha
+PASS  sin falso positivo de porcentaje/signo: Variación de 5 sesiones: -1.91%; de 21 sesiones: -3.71
+PASS  sin falso positivo de porcentaje/signo: Las variaciones de 5 y 21 sesiones son negativas (-1.9
+PASS  sin falso positivo de porcentaje/signo: En 21 sesiones el precio cayó 3.71%.
+PASS  sin falso positivo de porcentaje/signo: El cierre está 0.81% por debajo de la SMA20 y 3.53% po
+PASS  sin falso positivo de porcentaje/signo: La SMA20 está 2.74% por debajo de la SMA50.
+PASS  sin falso positivo de porcentaje/signo: El cierre está a 6.97% por debajo del máximo del perío
+PASS  sin falso positivo de porcentaje/signo: La última sesión subió 0.05%.
+PASS  sin falso positivo de porcentaje/signo: Cambio del 2026-12-04: -1.50%.
+PASS  sin falso positivo de porcentaje/signo: El RSI14 bajó 5.7 puntos entre el 2026-12-03 y el 2026
+PASS  sin falso positivo de porcentaje/signo: RSI14 del 2026-12-07: 42.0.
+PASS  sin falso positivo de porcentaje/signo: CIA] La variación diaria positiva (+0.05%) frente a un
+PASS  porcentajes cruzados detectados: 5 y 21 sesiones intercambiadas (2 advertencias)
+PASS  porcentajes cruzados detectados: enumeración en orden cruzado (2 advertencias)
+PASS  porcentajes cruzados detectados: distancias a SMA20 y SMA50 intercambiadas (2 advertencias)
+PASS  porcentajes cruzados detectados: segundo porcentaje con otra métrica (1 advertencias)
+PASS  en el cruce de dos porcentajes se advierten ambos
+PASS  varios porcentajes correctos, sin falso positivo: Distancia a SMA20: -0.81%, a SMA50: -3.53%, y variación 
+PASS  varios porcentajes correctos, sin falso positivo: SMA20 y SMA50: distancias de -0.81% y -3.53%.
+PASS  varios porcentajes correctos, sin falso positivo: El cierre está bajo la SMA20 y la SMA50 (-0.81% y -3.53%
+PASS  varios porcentajes correctos, sin falso positivo: SMA20 respecto a la SMA50: -2.74%.
+PASS  varios porcentajes correctos, sin falso positivo: Variación diaria +0.05%, variación de 5 sesiones -1.91% 
+PASS  varios porcentajes correctos, sin falso positivo: CIA] La SMA20 cede 2.74% frente a la SMA50 y el cierre e
+PASS  brecha SMA20/SMA50 con el valor de otra distancia: detectada
+PASS  porcentajes citados en '(base: …)' sin métrica propia: no se asocian a la fuerza
+PASS  datos de prueba: racha real de 5 sesiones al alza
+PASS  racha: racha real 5 al alza, afirma 3 al alza -> advierte
+PASS  racha: racha real 5 al alza, afirma 5 al alza -> acepta
+PASS  racha: racha real 5 al alza, afirma 3 a la baja -> advierte
+PASS  racha: racha real 5 al alza, afirma 7 al alza -> advierte
+PASS  racha: 'lleva 3 sesiones al alza' (racha actual) -> advierte
+PASS  racha: 'tres alzas consecutivas' -> advierte
+PASS  racha: 'cinco alzas consecutivas' (exacta) -> acepta
+PASS  racha: 'racha actual de 5' (exacta) -> acepta
+PASS  racha: negación -> acepta
+PASS  racha: racha histórica con fechas (no es la actual) -> acepta
+PASS  racha no verificable: una afirmación categórica sobre la racha actual se advierte
+PASS  historial sin continuidad verificable: la racha afirmada se advierte
+PASS  continuidad y %: 21 registros no continuos citados como 21 sesiones -> advierte
+PASS  continuidad y %: 21 registros no continuos usados como cifra mensual -> advierte
+PASS  continuidad y %: citada como registros -> acepta
+PASS  continuidad y %: ventana de 5 continua -> acepta
+PASS  continuidad y %: cifra de 21 registros atribuida a 5 sesiones -> advierte
+PASS  continuidad y %: cifra de 5 sesiones atribuida a 21 -> advierte
+PASS  continuidad y %: valor mensual almacenado citado tal cual -> acepta
+PASS  oración con 5 (continua) y 21 (no continua): solo se advierte la de 21
+PASS  enumeración de 5 y 21 registros en el orden correcto: sin advertencias
+PASS  enumeración cruzada de 5 y 21 registros: ambas advertidas
+PASS  VARIACION_NO_CONTINUA es advertencia media (estado CON_ADVERTENCIAS)
+PASS  escenarios condicionales del texto limpio y del análisis real: sin advertencias
+PASS  escenario afirmativo (no condicional): advertido
+PASS  condicional con 'de mantenerse': aceptado
+PASS  escenario sin valores ni indicadores del contexto: advertido (baja)
+PASS  escenario con un valor que no está en el contexto: advertido
+
+=== D2. Cláusulas condicionales, descargos, volumen, tendencia y RSI frente a 50 ===
+      (se esperaba ValueError y se obtuvo KeyError: 'x')
+PASS  raises(): una excepción de otro tipo no cuenta como la esperada
+PASS  detecta CONTRADICE_DATOS: afirmación falsa seguida de una condicional en otra oración
+PASS  detecta CONTRADICE_DATOS: racha falsa seguida de una condicional en la misma oración
+PASS  detecta RSI_ZONA: zona falsa con condicional posterior
+PASS  detecta CONTRADICE_DATOS: contradicción con una cifra decimal entre medio
+PASS  detecta CONTRADICE_DATOS: cruce falso con cifra entre medio
+PASS  detecta CONTRADICE_DATOS: tendencia contraria a la calculada
+PASS  detecta CONTRADICE_DATOS: afirmación categórica después de una hipotética
+PASS  detecta CONTRADICE_DATOS: RSI sobre 50 con valor 44.0
+PASS  detecta CONTRADICE_DATOS: RSI 'supera el nivel de 50'
+PASS  detecta VOLUMEN_SIN_DATOS: volumen sin datos
+PASS  detecta RECOMENDACION: consejo negativo sigue siendo recomendación
+PASS  detecta PREDICCION: predicción negativa sigue siendo predicción
+PASS  en escenarios también se valida la parte categórica
+PASS  sin falso positivo: todo hipotético []
+PASS  sin falso positivo: afirmación correcta + condicional []
+PASS  sin falso positivo: racha correcta + hipótesis con otra longitud []
+PASS  sin falso positivo: zona neutra correcta []
+PASS  sin falso positivo: negación de 'sobre 50' []
+PASS  sin falso positivo: cita de la condición 'sobre 50: No' []
+PASS  sin falso positivo: tendencia correcta []
+PASS  sin falso positivo: tendencia de otro período []
+PASS  sin falso positivo: umbral 70 en la condicional no se toma como valor del RSI []
+PASS  sin falso positivo: descargo de recomendación []
+PASS  sin falso positivo: ausencia de señal []
+PASS  sin falso positivo: descargo de garantía []
+PASS  sin falso positivo: descargo de probabilidades []
+PASS  sin falso positivo: predicción citada para refutarla []
+PASS  sin falso positivo: volumen como dato faltante []
+PASS  sin falso positivo: volumen no analizado []
+PASS  sin falso positivo: volumen en la sección 8 []
+
+=== D2b. Segmentación de afirmaciones categóricas e hipotéticas ===
+PASS  segmentación: oración simple: se valida -> [El cierre está bajo la SMA20]
+PASS  segmentación: 'si' al inicio: toda la oración es hipotética -> []
+PASS  segmentación: ';' separa la afirmación de la condicional -> [El cierre está bajo la SMA20]
+PASS  segmentación: punto tras un dígito ('SMA20.') también termina la oración -> [El cierre está bajo la SMA20]
+PASS  segmentación: ', y si': la condicional empieza en su cláusula -> [El cierre está bajo la SMA20, y]
+PASS  segmentación: 'en caso de' -> [El cierre está bajo la SMA20, pero]
+PASS  segmentación: 'siempre que' -> []
+PASS  segmentación: 'de mantenerse' -> []
+PASS  segmentación: la condicional termina en ';': la oración siguiente se valida -> [el RSI14 está bajo 50]
+PASS  segmentación: 'si' dentro de palabras (sigue, análisis, siguiente) no es condicional -> [El RSI14 sigue bajo 50 en el análisis siguiente]
+PASS  segmentación: 'sí' con tilde (afirmación) no es condicional -> [Sí, el cierre está bajo la SMA20]
+PASS  segmentación: mayúsculas -> []
+PASS  segmentación: 'tal vez' oculta solo su cláusula -> [, pero el RSI14 está bajo 50]
+PASS  segmentación: cláusula con condicional tras 'y' -> [El cierre está bajo la SMA20 y]
+PASS  segmentación: comas con cifras decimales: la afirmación se conserva entera -> [El cierre, con 724.75, está bajo la SMA20]
+PASS  segmentación: LIMITACIÓN CONOCIDA: 'cuando' temporal se trata como condicional (no se valida) -> []
+PASS  segmentación (validador): afirmación falsa en la oración previa a una condicional (punto tras dígito)
+PASS  segmentación (validador): afirmación falsa después de cerrar la condicional con ';'
+PASS  segmentación (validador): afirmación falsa después de una cláusula hipotética
+PASS  segmentación (validador): 'Sí,' no exime la racha falsa
+PASS  segmentación sin falso positivo: consecuencia hipotética de una condicional
+PASS  segmentación sin falso positivo: 'de mantenerse' + condicional
+PASS  segmentación sin falso positivo: afirmación correcta + condicional contraria
+PASS  zona neutra afirmada con RSI en sobrecompra: advertida
+
+=== D4. Auditoría final: tendencia, RSI, escenarios, segmentación y robustez ===
+PASS  hechos: trend_conflict marca el conflicto (SPY coherente: False)
+PASS  contexto en conflicto: no presenta la tendencia almacenada como resultado de la regla
+PASS  conflicto: ninguna tendencia se acepta como hecho: La tendencia del sistema es alcista (
+PASS  conflicto: ninguna tendencia se acepta como hecho: La tendencia es bajista (base: regla)
+PASS  conflicto: describir el conflicto no genera advertencia
+PASS  conflicto: una tendencia que no es ninguna de las dos es contradicción
+PASS  sin SMA ni tendencia: afirmar una tendencia se advierte
+PASS  sin RSI: afirmar zona o comparación con umbral se advierte
+PASS  tendencia almacenada con vocabulario desconocido: se usa la regla, sin falso conflicto
+PASS  el contexto distingue RSI14 almacenado (informado) y recalculado (solo verificación)
+PASS  RSI frente a umbral: El RSI14 está por encima de 70 (base: 44.0). -> advierte
+PASS  RSI frente a umbral: El RSI14 está por debajo de 30 (base: 44.0). -> advierte
+PASS  RSI frente a umbral: El RSI14 está por debajo de 70 y por encima de 30 (base: 44 -> acepta
+PASS  RSI frente a umbral: El RSI14 está bajo 50 (base: 44.0). -> acepta
+PASS  tres escenarios correctos: sin advertencias
+PASS  otra hipótesis (causa externa) junto a los tres escenarios: no es un escenario extra
+PASS  escenarios: escenario alcista repetido -> ESCENARIO_DUPLICADO
+PASS  escenarios: falta el bajista -> ESCENARIO_AUSENTE
+PASS  escenarios: cuarto escenario sin tipo -> ESCENARIO_SIN_TIPO
+PASS  escenarios: cuarto escenario repetido -> ESCENARIO_DUPLICADO
+PASS  escenarios: alcista con condición bajista -> ESCENARIO_INCOHERENTE
+PASS  escenarios: bajista con condición alcista -> ESCENARIO_INCOHERENTE
+PASS  escenarios: alcista que concluye bajista -> ESCENARIO_INCOHERENTE
+PASS  escenarios: tipos mezclados en una línea -> ESCENARIO_MEZCLADO
+PASS  escenarios: escenario presentado como hecho -> ESCENARIO_NO_CONDICIONAL
+PASS  el prompt exige el formato de los tres escenarios y explica la tendencia en conflicto
+PASS  escenarios sin etiqueta: tipo deducido de la condición, sin falsos positivos (['ESCENARIO_SIN_ETIQUETA'])
+PASS  'debilitamiento de la tendencia bajista' en un escenario alcista no es incoherencia
+PASS  alcista que concluye 'se confirmaría la tendencia bajista': sigue siendo incoherente
+PASS  lateral cuya condición es solo un alza (sin rango ni permanencia): incoherente
+PASS  lateral con 'se mantuviera entre': aceptado
+PASS  análisis real de SPY: se reconoce el escenario alcista sin etiqueta; falta el lateral; sin falsa incoherencia
+PASS  alcista que concluye Lateral (coherente con la regla del sistema): aceptado
+PASS  escenario con nivel inventado: advertido
+PASS  segmentación: afirmación citada para refutarla
+PASS  segmentación: 'cuando' temporal: la afirmación presente que sigue SÍ se valida
+PASS  segmentación: estado pasado ('estaba'): no se compara con los valores actuales
+PASS  segmentación: 'cuando' + subjuntivo: condición
+PASS  segmentación: 'sin embargo' no exime
+PASS  segmentación: 'quizás': hipotético
+PASS  'cayó a 42.0' (valor pasado) no se compara con el RSI actual
+PASS  recomendación implícita: Es un buen punto para entrar al mercado (base: x). -> advierte
+PASS  recomendación implícita: Resulta atractivo para invertir (base: x). -> advierte
+PASS  recomendación implícita: Podría ser buen momento para comprar (base: x). -> advierte
+PASS  recomendación implícita: El RSI14 podría entrar en zona de sobreventa si cae bajo  -> acepta
+PASS  recomendación implícita: E] Horizonte de inversión y perfil de riesgo del usuario. -> acepta
+PASS  validate_analysis con NoneType: RESPUESTA_INVALIDA controlada
+PASS  validate_analysis con int: RESPUESTA_INVALIDA controlada
+PASS  validate_analysis con bytes: RESPUESTA_INVALIDA controlada
+PASS  validate_analysis con list: RESPUESTA_INVALIDA controlada
+PASS  cierres como texto y fecha de consulta como texto: sin error
+
+=== D5. Períodos de retorno, señales sin cifra y tendencia no verificada ===
+PASS  período de retorno: 21 sesiones correcta -> acepta
+PASS  período de retorno: retorno de 21 sesiones llamado 'mensual' -> advierte
+PASS  período de retorno: mes en curso correcto -> acepta
+PASS  período de retorno: nombre del mes en curso -> acepta
+PASS  período de retorno: valor de diciembre atribuido a noviembre -> advierte
+PASS  período de retorno: último mes correcto -> acepta
+PASS  período de retorno: mes en curso atribuido al último mes -> advierte
+PASS  período de retorno: valor almacenado citado como almacenado -> acepta
+PASS  el aviso explica a qué período corresponde realmente la cifra
+PASS  señal sin cifra: 5 sesiones positiva (es -1.91%)
+PASS  señal sin cifra: última sesión a la baja (fue al alza)
+PASS  señal sin cifra: mes en curso positivo (es -1.11%)
+PASS  señal sin cifra correcta: La variación de 5 sesiones es negativa (base: r
+PASS  señal sin cifra correcta: La variación de 21 sesiones es negativa (base: 
+PASS  señal sin cifra correcta: La última sesión fue al alza (base: cierres).
+PASS  señal sin cifra correcta: La variación mensual es negativa (base: mes en 
+PASS  ventana de 5 no continua: calificarla se advierte como no verificable
+PASS  tendencia solo almacenada (sin SMA): presentarla como hecho se advierte; citarla como almacenada, no
+PASS  el prompt 2.3 fija las etiquetas de período y la verificación
+
+=== D3. Variaciones almacenadas no verificables ===
+PASS  contexto: la variación almacenada como mensual no se presenta como 21 sesiones si no es verificable
+PASS  validador: la mensual almacenada no verificable citada como 21 sesiones se advierte
+PASS  validador: citada como 'mensual' (sin aclarar que es almacenada) se advierte
+PASS  citada expresamente como valor almacenado: sin advertencia
+PASS  historial de 12 registros: la mensual almacenada no se valida como 21 sesiones
+PASS  último cambio no continuo: la variación diaria almacenada no se valida como sesión
+PASS  SPY: return_monthly_pct se identifica como retorno de 21 sesiones (no como mes calendario)
+PASS  estado SIN_OBSERVACIONES cuando no hay advertencias
+PASS  estado CON_ADVERTENCIAS con observaciones medias/bajas
+PASS  estado CON_ERRORES con alguna advertencia ALTA (análisis real de SPY)
+PASS  respuesta limpia: SIN_OBSERVACIONES
+PASS  una sola advertencia ALTA basta para CON_ERRORES; solo BAJA = CON_ADVERTENCIAS
+PASS  recomendación de compra detectada
+PASS  'conviene reducir la posición' detectado
+PASS  'acumular' detectado como recomendación
+PASS  predicción detectada
+PASS  'se espera que' detectado
+PASS  probabilidad detectada
+PASS  'probablemente' detectado
+PASS  contradicción: 'cierre sobre la SMA20' detectada
+PASS  contradicción: 'SMA20 sobre SMA50' detectada
+PASS  contradicción de racha detectada
+PASS  contradicción 'últimas 3 sesiones bajistas' detectada
+PASS  conteo falso (4 al alza / 1 a la baja) detectado
+PASS  RSI en zona incorrecta detectado
+PASS  sin falso positivo de contradicción: racha correcta (2 al alza)
+PASS  sin falso positivo de contradicción: negación de 'bajistas'
+PASS  sin falso positivo de contradicción: negación de racha
+PASS  sin falso positivo de contradicción: conteo correcto en otro orden
+PASS  sin falso positivo de contradicción: negación de 'sobre la SMA20'
+PASS  cita de la condición de sobrecompra/sobreventa con 'No': sin falso positivo
+PASS  'soporte' sin niveles calculados detectado
+PASS  con niveles calculados, 'soporte' deja de advertirse (el concepto no queda eliminado)
+PASS  secciones faltantes detectadas (p. ej. respuesta truncada)
+PASS  sección duplicada detectada
+PASS  sección fuera de formato detectada
+PASS  texto previo al primer encabezado detectado
+PASS  línea sin etiqueta detectada
+PASS  etiqueta desconocida detectada
+PASS  etiqueta en sección equivocada detectada
+PASS  sección vacía detectada
+PASS  'desactualizados' con dato al día detectado
+PASS  dato desactualizado no mencionado: advertido
+PASS  fecha futura no mencionada: advertida; mencionada: sin advertencia
+PASS  falta de escenario alcista advertida
+PASS  'máximo histórico' detectado
+PASS  el validador es determinista (mismo texto, mismas advertencias)
+
+=== E. Cliente de Ollama con servidor HTTP local de prueba ===
+PASS  check_ollama detecta el modelo
+PASS  payload a /api/chat: modelo, stream=False, think=False
+PASS  opciones: temperature 0.1 y semilla fija 42
+PASS  el contexto se envía íntegro al modelo
+PASS  el prompt mantiene la prohibición de recomendaciones
+PASS  texto devuelto = texto del modelo sin bloque <think>
+PASS  contrato: ask_model devuelve texto por defecto
+PASS  return_meta=True informa done_reason (respuesta truncada)
+PASS  con respuesta truncada, ask_model sigue devolviendo texto por defecto
+PASS  respuesta limpia del servidor de prueba + validador: sin advertencias altas/medias
+PASS  respuesta defectuosa: el texto NO se corrige ni se reescribe
+PASS  la salida de consola muestra las advertencias
+PASS  ask_model modo 404: error controlado (Ollama no encontró el modelo qwen3.5:9b. Instálalo con: ollama pull qwen3.5:9b)
+PASS  ask_model modo 500: error controlado (Ollama devolvió HTTP 500: {"error": "boom"})
+PASS  ask_model modo badjson: error controlado (Respuesta de Ollama con formato inesperado.)
+PASS  ask_model modo notjson: error controlado (Respuesta de Ollama con formato inesperado (no es JSON).)
+PASS  ask_model modo truncjson: error controlado (Respuesta de Ollama con formato inesperado (no es JSON).)
+PASS  ask_model modo content_null: error controlado (Respuesta de Ollama con formato inesperado (contenido no es texto).)
+PASS  ask_model modo error_200: error controlado (Ollama devolvió un error: model requires more system memory)
+PASS  ask_model modo empty: error controlado (El modelo devolvió una respuesta vacía.)
+PASS  ask_model modo redirect: error controlado (Ollama devolvió HTTP 302: )
+PASS  check_ollama modo tags_html: error controlado (Respuesta de /api/tags con formato inesperado (no parece Ollama). Revisa qué programa está usando el puerto.)
+PASS  check_ollama modo tags_list: error controlado (Respuesta de /api/tags con formato inesperado (no parece Ollama). Revisa qué programa está usando el puerto.)
+PASS  check_ollama modo tags_nokey: error controlado (Respuesta de /api/tags con formato inesperado (no parece Ollama). Revisa qué programa está usando el puerto.)
+PASS  check_ollama modo redirect: error controlado (Ollama devolvió HTTP 302 en /api/tags.)
+PASS  check_ollama modo nomodel: error controlado (El modelo qwen3.5:9b no está instalado. Modelos disponibles: otro:1b. Instálalo con: ollama pull qwen3.5:9b)
+PASS  timeout de lectura: error controlado
+PASS  timeout inválido 0: rechazado antes de llamar
+PASS  timeout inválido -5: rechazado antes de llamar
+PASS  timeout inválido '10': rechazado antes de llamar
+PASS  timeout inválido None: rechazado antes de llamar
+PASS  timeout inválido True: rechazado antes de llamar
+PASS  timeout inválido nan: rechazado antes de llamar
+PASS  Ollama apagado (check): mensaje claro
+PASS  Ollama apagado (chat): mensaje claro
+PASS  rechaza host no local: http://example.com:11434
+PASS  rechaza host no local: http://localhost.evil.com:11434
+PASS  rechaza host no local: http://127.0.0.1.evil.com:11434
+PASS  rechaza host no local: https://8.8.8.8:11434
+PASS  rechaza host no local: localhost:11434
+PASS  URL de Ollama rechazada: 'https://localhost:11434'
+PASS  URL de Ollama rechazada: 'ftp://localhost:11434'
+PASS  URL de Ollama rechazada: 'file://localhost/etc/passwd'
+PASS  URL de Ollama rechazada: 'http://usuario:clave@localhost:11434'
+PASS  URL de Ollama rechazada: 'http://localhost:11434/api'
+PASS  URL de Ollama rechazada: 'http://127.0.0.1:11434\\@evil.com'
+PASS  URL de Ollama rechazada: 'http://localhost:0'
+PASS  URL de Ollama rechazada: 'http://localhost:11434/?x=1'
+PASS  URL de Ollama rechazada: 'http://localhost:11434#f'
+PASS  URL de Ollama rechazada: 'http://localhost:99999'
+PASS  URL de Ollama rechazada: 'http://localhost:abc'
+PASS  URL de Ollama rechazada: ' http://localhost:11434'
+PASS  URL de Ollama rechazada: 'http://localhost:11434\n'
+PASS  URL de Ollama rechazada: None
+PASS  URLs locales válidas aceptadas (y sin barra final)
+PASS  URL con barra final: se normaliza y funciona
+PASS  acepta ::1 como host local (falla por conexión, no por política)
+PASS  con proxy del sistema inexistente, la llamada local a Ollama funciona (ignora proxies)
+
+=== E2. analyze_instrument: tiempo total y estado (lectura de datos sustituida) ===
+PASS  'seconds' incluye datos + modelo + validación (0.8 s; modelo 0.4 s)
+PASS  respuesta limpia: estado SIN_OBSERVACIONES y texto íntegro
+PASS  respuesta defectuosa: estado CON_ERRORES y texto original conservado sin reescribir
+PASS  la consola muestra el estado global de la validación
+PASS  respuesta cortada por límite de tokens: RESPUESTA_TRUNCADA, CON_ERRORES y texto conservado
+PASS  build_context restaurado tras la prueba de tiempos
+
+=== E3. Seguridad verificada por comportamiento (no solo por texto del código) ===
+PASS  un análisis completo hace solo 2 peticiones (GET tags, POST chat), ambas a Ollama local: ['GET http://127.0.0.1:36183/api/tags', 'POST http://127.0.0.1:36183/api/chat']
+PASS  todas las peticiones con allow_redirects=False
+PASS  todas las peticiones ignoran proxies del entorno
+PASS  todas las peticiones tienen tiempo de espera
+PASS  no se usó requests.get/post/… a nivel de módulo
+PASS  contrato: analyze_instrument devuelve exactamente los campos documentados
+
+=== F. CLI sin Supabase ===
+PASS  --check: Ollama y modelo OK (servidor de prueba)
+PASS  --check: modelo ausente devuelve código 1 y mensaje
+PASS  --timeout inválido rechazado por la CLI: ['--timeout', '0']
+PASS  --timeout inválido rechazado por la CLI: ['--timeout', '-3']
+PASS  --timeout inválido rechazado por la CLI: ['--timeout', 'abc']
+PASS  --check y el validador funcionan sin cargar dashboard_data
+
+=== G. Seguridad y separación (revisión del código fuente) ===
+PASS  ai_analyst.py no importa ni nombra funciones de escritura ni el cliente de Supabase
+PASS  solo hay un POST y un GET, ambos hacia Ollama mediante la sesión local
+PASS  las dos llamadas a Ollama no siguen redirecciones
+PASS  lista de hosts locales permitidos sin cambios
+PASS  el analista no contiene funciones de órdenes ni de brokers
+PASS  ai_analyst.py no importa dashboard_data/Supabase al cargarse (imports: ['__future__', 'argparse', 'difflib', 'hashlib', 're', 'requests', 'src.analyst_facts', 'sys', 'time', 'unicodedata', 'urllib.parse'])
+PASS  hechos, calendario e indicadores no usan red, IA ni Supabase (['__future__', 'datetime', 'exchange_calendars', 'math', 'pandas', 'src.indicators', 'src.market_calendar'])
+PASS  al terminar el grupo 1 no se cargó ningún módulo de Supabase/datos
+
+############################################################
+GRUPO 2 - INTEGRACIÓN con src/dashboard_data.py REAL y Supabase SIMULADO
+############################################################
+      Grupo 2: PENDIENTE: no solicitado (ejecuta con --integracion)
+
+============================================================
+GRUPO 1 (aislado):     475 de 475 pruebas correctas
+GRUPO 2 (integración): PENDIENTE: no solicitado (ejecuta con --integracion)
+Ollama y Qwen reales: NO probados por este archivo.
+código de salida: 0
+
+### 2) Python 3.13.18 | pandas 3.0.5 | numpy 2.5.3 | exchange_calendars 4.13.4 - -W error (resumen)
+GRUPO 1 (aislado):     475 de 475 pruebas correctas
+GRUPO 2 (integración): PENDIENTE: no solicitado (ejecuta con --integracion)
+Ollama y Qwen reales: NO probados por este archivo.
+PASS: 475 | FAIL: 0 | OMITIDAS: 0 | código de salida: 0
+
+### 3) Python 3.13.18 | pandas 2.3.3 | numpy 2.5.5 | exchange_calendars 4.13.4 - modo normal (resumen)
+    (con -W error, pandas 2.3.3 + numpy 2.5.5 emiten un DeprecationWarning propio al importar exchange_calendars: no es del analista)
+GRUPO 1 (aislado):     475 de 475 pruebas correctas
+GRUPO 2 (integración): PENDIENTE: no solicitado (ejecuta con --integracion)
+Ollama y Qwen reales: NO probados por este archivo.
+PASS: 475 | FAIL: 0 | OMITIDAS: 0 | código de salida: 0
+
+### 4) --integracion (src/dashboard_data.py no disponible en este entorno)
+GRUPO 1 (aislado):     475 de 475 pruebas correctas
+GRUPO 2 (integración): PENDIENTE: no existe /home/claude/v9/src/dashboard_data.py
+Ollama y Qwen reales: NO probados por este archivo.
+código de salida: 2 (2 = integración pedida pero no ejecutable)
+
+### 5) Comprobaciones adicionales fuera de la suite
+- py_compile y pyflakes de los 6 archivos Python: OK
+- Importación aislada: no carga src.dashboard_data ni el cliente de Supabase
+- RSI de Wilder: coincide con implementación independiente (pandas ewm, diferencia 1e-14) y con el ejemplo de StockCharts (70.46)
+- Simulador de Supabase del arnés del grupo 2: 7 comprobaciones de filtros: OK
+- Robustez: 4000 textos aleatorios x 11 variantes de hechos (CLP=X, BTC-USD, 7203.T, instrumento None…): sin excepciones
+- Rendimiento: compute_facts con 5000 registros y calendario XNYS: 0.20 s
+- tests/live_analyst_check.py ejecutado con build_context y Ollama sustituidos en memoria: funciona (truncamiento y texto erróneo detectados)
+- Contraprueba: ai_analyst.py v2.5.1 + hechos 2.0 -> fallan 17 pruebas nuevas del validador; analyst_facts.py v2.5.1 -> la suite se interrumpe (faltan campos nuevos)
+- Dependencias nuevas (exchange_calendars y sus requisitos): todas py3-none-any (Python puro), Requires-Python >=3.10

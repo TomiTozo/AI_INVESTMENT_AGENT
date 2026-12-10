@@ -1,0 +1,17 @@
+MANIFIESTO — Analista IA v3.0 (hechos 2.0, prompt 2.3)
+Algoritmo: SHA-256. Verificar en PowerShell: Get-FileHash <archivo> -Algorithm SHA256
+
+SHA-256                                                             BYTES  ESTADO  ARCHIVO
+927095c120511d7e8d137e69aa8404eaf4128cbdf6d85aa7545587b874fbd94c    51307  REEMPLAZA  src/analyst_facts.py
+9034a5ca13284ef733aa1ed8e7002efdcf3390ad32b21cfdd5923eacd5c10967    85542  REEMPLAZA  src/ai_analyst.py
+ba0b5362fd49396cf080acfee185e0247ae46017ee7d7217d8971992685d9290     4798  NUEVO  src/market_calendar.py
+a800c6d0fbc7c9a04ee0da70fb987c1b0205a495a1d896c84f84592596e57945     2102  NUEVO  src/indicators.py
+eeda9221ee3cc12edc4427ce6ddbae3a8456d72b45765ce1c6bdefc591fff9bc   124100  REEMPLAZA  tests/test_analyst_offline.py
+f419b1536551d2a8e88f0b53f7b0a8adcfcf3088d755744a60410298342a48f2     5425  NUEVO  tests/live_analyst_check.py
+a9a08eb51706c9bff831dabd63db654aeab8f9bf217af0e199c5c16aa5c11623       27  NUEVO (no se copia al proyecto; ver README)  requirements_analyst.txt
+5ea65b90f389241366626f9bedac7cf1a840a2aaf84b3a2e98b53dcd7824589c     6197  DOC  README_ANALYST_TESTS.md
+fabe999c73df031c95f5866ff799617beae0a3042f7b66a4d5139ae76aaa4f4e     9166  DOC  INFORME_FINAL_v3_0.md
+edf3998d4bc80a71af8173195bf9f384623813521a38e4ecbaa39e6792e52888     4950  DOC  REVISION_CLAUDE_v3_0.md
+d625a2ec3c3ce02f05e704647aae0be142a09a4b8cba23cf3af635721b61944d    39206  DOC  resultado_pruebas.txt
+
+Este manifiesto no se incluye a sí mismo.
