@@ -1,6 +1,6 @@
-# Encargo de revisión independiente — Analista IA v3.0
+# Encargo de revisión independiente — Analista IA v3.0.1
 
-Pega este texto en una conversación nueva con Claude, junto con el ZIP `analista_ia_v3_0.zip` (o sus archivos). Está escrito para un revisor que **no participó** en el desarrollo.
+Pega este texto en una conversación nueva con Claude, junto con el ZIP `analista_ia_v3_0_1.zip` (o sus archivos). Está escrito para un revisor que **no participó** en el desarrollo.
 
 ---
 
@@ -14,14 +14,14 @@ Supabase → `dashboard_data.py` (lectura; no incluido) → `analyst_facts.py` (
 
 ## Archivos
 - `src/analyst_facts.py` (hechos 2.0) · `src/ai_analyst.py` (prompt 2.3) · `src/market_calendar.py` (nuevo) · `src/indicators.py` (nuevo)
-- `tests/test_analyst_offline.py`: 475 pruebas aisladas; un grupo 2 opcional (`--integracion`) que usa el `dashboard_data.py` real con Supabase simulado.
-- `tests/live_analyst_check.py`: batería real para el PC del usuario.
-- `requirements_analyst.txt`, `README_ANALYST_TESTS.md`, `INFORME_FINAL_v3_0.md`, `MANIFEST.txt` (SHA-256), `resultado_pruebas.txt`.
+- `tests/test_analyst_offline.py`: 491 pruebas aisladas (la sección H cubre los criterios de `live_analyst_check.py`); un grupo 2 opcional (`--integracion`) que usa el `dashboard_data.py` real con Supabase simulado.
+- `tests/live_analyst_check.py`: batería real para el PC del usuario. El truncamiento solo es OK con `done_reason=length` + `RESPUESTA_TRUNCADA`; el texto erróneo exige detectar cada error plantado en su propia línea.
+- `requirements_analyst.txt` (solo para instalar; no se copia al proyecto: la dependencia se registra en `requirements.txt`), `README_ANALYST_TESTS.md`, `INFORME_FINAL_v3_0.md`, `MANIFEST.txt` (SHA-256), `resultado_pruebas.txt`.
 
 ## Cómo ejecutar
 ```
 pip install pandas numpy requests exchange_calendars==4.13.4
-python -W error tests/test_analyst_offline.py          # esperado: 475 de 475
+python -W error tests/test_analyst_offline.py          # esperado: 491 de 491
 ```
 
 ## Revisa especialmente (riesgos conocidos)

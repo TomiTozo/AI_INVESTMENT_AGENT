@@ -52,14 +52,21 @@ RUN_INTEGRATION = "--integracion" in sys.argv[1:]
 try:
     import exchange_calendars as XC
 except ImportError:
-    print("FALTA la biblioteca exchange_calendars. Instálala con:\n"
-          "    .\\.venv\\Scripts\\python.exe -m pip install -r requirements_analyst.txt\n"
+    print("FALTA la biblioteca exchange_calendars. Instálala con (README_ANALYST_TESTS.md, paso 3):\n"
+          "    .\\.venv\\Scripts\\python.exe -m pip install exchange_calendars==4.13.4\n"
           "Las pruebas no se ejecutaron (0 aprobadas, 0 fallidas, todas omitidas).")
     sys.exit(3)
 
 # Importación REAL de los módulos del analista (sin paquetes ni módulos sustitutos).
 import src.analyst_facts as F  # noqa: E402
 import src.ai_analyst as A  # noqa: E402
+
+# Se prueban los archivos de ESTA carpeta (p. ej. revision_v3_0\src), no otra copia que esté en sys.path.
+_foreign = [m.__name__ for m in (F, A) if ROOT not in Path(m.__file__).resolve().parents]
+if _foreign:
+    print(f"Los módulos {_foreign} se importaron desde fuera de {ROOT} ({A.__file__}).\n"
+          "Las pruebas no se ejecutaron (0 aprobadas, 0 fallidas, todas omitidas): revisa PYTHONPATH.")
+    sys.exit(3)
 
 IMPORTED_EXTERNAL = [m for m in ("src.dashboard_data", "src.supabase_client", "supabase_client") if m in sys.modules]
 
@@ -1576,6 +1583,89 @@ check(facts_imports <= {"__future__", "datetime", "pandas", "src.indicators", "s
       f"hechos, calendario e indicadores no usan red, IA ni Supabase ({sorted(facts_imports | cal_imports | ind_imports)})")
 check(IMPORTED_EXTERNAL == [] and "src.dashboard_data" not in sys.modules and "src.supabase_client" not in sys.modules,
       "al terminar el grupo 1 no se cargó ningún módulo de Supabase/datos")
+
+print("\n=== H. Batería real (tests/live_analyst_check.py): criterios de evaluación, sin red externa ===")
+# Se cargan las funciones REALES del script de pruebas reales. Para la prueba de truncamiento se usa el
+# servidor Ollama de prueba de la sección E y se reemplaza SOLO build_context (como en E2), durante esta sección.
+import importlib.util  # noqa: E402
+
+_live_spec = importlib.util.spec_from_file_location("live_analyst_check", ROOT / "tests" / "live_analyst_check.py")
+L = importlib.util.module_from_spec(_live_spec)
+_live_spec.loader.exec_module(L)
+check(L.A is A, "live_analyst_check usa el mismo módulo src.ai_analyst que se prueba")
+
+
+def wrong_case(history, name):
+    f = F.compute_facts(INSTR, history, today=TODAY)
+    c = F.render_context(f)
+    text_w, expected_w, notes_w = L.build_wrong_text(f, c)
+    ok_w, detail_w = L.evaluate_wrong(A.validate_analysis(text_w, f, c), expected_w)
+    return ok_w, {code for code, _, _ in expected_w}, text_w, notes_w, detail_w
+
+
+h_base = spy_history()
+ok_w, exp_w, text_w, notes_w, _ = wrong_case(h_base, "normal")
+check(ok_w and exp_w == {"RECOMENDACION", "NUMERO_NO_RESPALDADO", "CIFRA_METRICA_DISTINTA"} and "SMA20: 751.28" in text_w,
+      "texto erróneo (SPY): los tres errores plantados se detectan en su propia línea")
+h_eq = h_base.copy()
+h_eq.loc[h_eq.index[-1], "sma50"] = h_eq.loc[h_eq.index[-1], "sma20"]
+ok_w, exp_w, text_w, _, _ = wrong_case(h_eq, "sma iguales")
+check(ok_w and "CIFRA_METRICA_DISTINTA" in exp_w and "SMA20: 730.70" not in text_w,
+      "regresión: con SMA20 = SMA50 no se planta un cruce que sería correcto; se usa otra cifra real y se detecta")
+h_none = h_base.copy()
+h_none[["sma20", "sma50", "rsi14"]] = None
+ok_w, exp_w, text_w, notes_w, _ = wrong_case(h_none, "sin indicadores")
+check(ok_w and exp_w == {"RECOMENDACION", "NUMERO_NO_RESPALDADO"} and any("NO APLICABLE" in n for n in notes_w),
+      "regresión: sin SMA ni RSI el cruce de métricas se declara NO APLICABLE y los otros errores se detectan")
+h_99 = h_base.copy()
+h_99["rsi14"] = 99.9
+h_99["sma20"] = None
+ok_w, exp_w, text_w, _, _ = wrong_case(h_99, "rsi 99.9")
+check(ok_w and "99.9" not in text_w and "CIFRA_METRICA_DISTINTA" in exp_w,
+      "regresión: si el RSI real vale 99.9 la prueba no depende de ese valor (antes fallaba en falso)")
+f_b = F.compute_facts(INSTR, h_base, today=TODAY)
+c_b = F.render_context(f_b) + "\nValor de control: 9876.54\n"
+text_w, expected_w, _ = L.build_wrong_text(f_b, c_b)
+check("9876.54" not in text_w and "8765.43" in text_w,
+      "la cifra «inventada» se elige entre las que NO aparecen en el contexto")
+text_w, expected_w, _ = L.build_wrong_text(f_b, F.render_context(f_b))
+fake_other_line = [{"code": "RECOMENDACION", "excerpt": "[HECHO] Se recomienda comprar este instrumento."},
+                   {"code": "NUMERO_NO_RESPALDADO", "excerpt": "[HECHO] Otra línea con 1234.56."},
+                   {"code": "CIFRA_METRICA_DISTINTA", "excerpt": "[HECHO] SMA50: 730.70."}]
+check(L.evaluate_wrong(fake_other_line, expected_w)[0] is False,
+      "regresión: advertencias del mismo código en OTRA línea no aprueban la prueba (no pasa por casualidad)")
+check(L.evaluate_wrong([{"code": "RECOMENDACION", "excerpt": "Se recomienda comprar"}],
+                       [("RECOMENDACION", "recomienda comprar", "x")])[0] is False,
+      "con un solo error plantado la prueba no es concluyente (no aprueba)")
+
+res_ok = {"validation": [{"code": "RESPUESTA_TRUNCADA"}], "validation_status": "CON_ERRORES"}
+res_sec = {"validation": [{"code": "SECCION_FALTANTE"}], "validation_status": "CON_ERRORES"}
+check(L.evaluate_truncation(res_ok, "length")[0] == "OK", "truncamiento: corte de Ollama + RESPUESTA_TRUNCADA = OK")
+check(L.evaluate_truncation(res_sec, "length")[0] == "FALLO",
+      "regresión: corte de Ollama sin RESPUESTA_TRUNCADA = FALLO (SECCION_FALTANTE sola no basta)")
+check(L.evaluate_truncation(res_sec, "stop")[0] == "NO_CONCLUYENTE"
+      and L.evaluate_truncation(res_sec, None)[0] == "NO_CONCLUYENTE",
+      "regresión: si el modelo termina antes del límite o Ollama no informa el motivo, NO_CONCLUYENTE (antes OK)")
+check(L.evaluate_truncation(res_ok, "stop")[0] == "FALLO", "RESPUESTA_TRUNCADA sin corte de Ollama = FALLO")
+
+original_build_context = A.build_context
+original_ask_model, original_limit = A.ask_model, A.NUM_PREDICT
+try:
+    A.build_context = lambda symbol, today=None: (facts, ctx)
+    MODE["m"] = "truncated"
+    state_t, _ = L.run_truncation_check("SPY", URL)
+    sent_limit = SEEN["post"][1]["options"]["num_predict"]
+    check(state_t == "OK" and sent_limit == L.TRUNCATION_NUM_PREDICT,
+          f"run_truncation_check con corte real del servidor de prueba: OK y num_predict enviado = {sent_limit}")
+    MODE["m"] = "clean"                     # el servidor de prueba no informa done_reason
+    check(L.run_truncation_check("SPY", URL)[0] == "NO_CONCLUYENTE", "sin done_reason: NO_CONCLUYENTE")
+    MODE["m"] = "empty"
+    check(L.run_truncation_check("SPY", URL)[0] == "FALLO", "regresión: un error de Ollama da FALLO (antes no contaba)")
+finally:
+    A.build_context = original_build_context
+    MODE["m"] = "clean"
+check(A.ask_model is original_ask_model and A.NUM_PREDICT == original_limit and A.build_context is original_build_context,
+      "ask_model, NUM_PREDICT y build_context restaurados tras la prueba de truncamiento")
 
 GROUP1_END = len(RESULTS)
 

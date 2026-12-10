@@ -77,7 +77,7 @@ Las encontrarás en `README_ANALYST_TESTS.md` (10 pasos):
 1. Respaldar.
 2. Descomprimir y verificar qué archivos ya existen.
 3. Instalar `exchange_calendars`.
-4. Ejecutar las pruebas offline en la carpeta de revisión (475/475).
+4. Ejecutar las pruebas offline en la carpeta de revisión (491/491 desde v3.0.1; ver el anexo).
 5. Copiar los archivos.
 6. Ejecutar la integración con `dashboard_data.py`.
 7. Comprobar Ollama (`--check`).
@@ -86,3 +86,14 @@ Las encontrarás en `README_ANALYST_TESTS.md` (10 pasos):
 10. Ejecutar la batería real (`live_analyst_check.py`).
 
 Al final del README se indica qué enviar si algo falla.
+
+---
+
+## Anexo v3.0.1 — revisión acotada (entrega de cierre)
+
+Sin cambios en `src/` (las huellas SHA-256 de los cuatro módulos son las de v3.0). Cambios:
+
+1. **Dependencia, un solo procedimiento.** `MANIFEST.txt` decía que `requirements_analyst.txt` no se copiaba y el README (paso 5) lo copiaba a la raíz. Ahora no se copia: se instala desde la carpeta de revisión y se registra una sola vez en `requirements.txt`, editándolo con el Bloc de notas y comprobándolo con `Select-String`. Se descartó `Add-Content`, que en PowerShell 5.1 puede mezclar codificaciones (p. ej. con un `requirements.txt` UTF-16 generado por `pip freeze >`) o pegar la línea a la anterior.
+2. **Truncamiento (`live_analyst_check.py`).** Antes aprobaba con `SECCION_FALTANTE` aunque no se hubiera detectado el corte y, si Ollama fallaba, el resultado no contaba como fallo (código de salida 0). Ahora registra el `done_reason` real de Ollama: OK solo con `length` + `RESPUESTA_TRUNCADA` + `CON_ERRORES`; `NO_CONCLUYENTE` si el modelo termina antes o Ollama no informa el motivo; `FALLO` ante un error. El límite baja de 150 a 60 tokens.
+3. **Texto erróneo.** Antes fallaba en falso si SMA20 y SMA50 valían lo mismo a 2 decimales o si el RSI real era 99.9, y aprobaba con cualquier advertencia del código esperado, en cualquier línea. Ahora planta solo errores que lo son con esos datos (recomendación, cifra ausente del contexto y cifra real atribuida a otra métrica) y exige detectar cada uno en su propia línea. Los errores que no pueden plantarse se informan como NO APLICABLE.
+4. **Pruebas.** La suite verifica que importa los módulos de su propia carpeta: si Python cargara otra copia de `src`, se detiene con el código 3 sin ejecutar pruebas. Se agregó la sección H (16 pruebas, 7 de regresión). Resultado: 491/491.

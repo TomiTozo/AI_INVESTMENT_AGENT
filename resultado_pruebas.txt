@@ -1,8 +1,11 @@
-RESULTADO COMPLETO DE PRUEBAS - Analista IA v3.0 (hechos 2.0, prompt 2.3)
-Entorno: nube de Claude (Linux), NO el PC del usuario. Supabase y Ollama: SIMULADOS.
-Nota: '(se esperaba ValueError y se obtuvo KeyError)' la imprime a propósito la prueba de regresión de raises().
+RESULTADO DE PRUEBAS — Analista IA v3.0.1 (2026-12-10 17:28, hora del entorno de prueba)
+Ejecutadas en el entorno de Claude (Linux), NO en tu PC. Ollama/Qwen y Supabase reales: NO probados.
+Grupo 2 (--integracion): no ejecutable aquí porque falta src/dashboard_data.py (código 2, por diseño).
+A = ejecución completa; B y C = resumen final.
 
-### 1) Python 3.14.6 | pandas 3.1.2 | numpy 2.5.5 | requests 2.34.2 | exchange_calendars 4.13.4 - todos los warnings como errores (-W error)
+################ A
+Entorno: Python 3.14.6 | pandas 3.1.2 | numpy 2.5.5 | requests 2.34.2 | exchange_calendars 4.13.4
+Comando: python -W error tests/test_analyst_offline.py
 
 ############################################################
 GRUPO 1 - PRUEBAS AISLADAS DEL ANALISTA (sin dashboard_data ni Supabase)
@@ -495,7 +498,7 @@ PASS  respuesta cortada por límite de tokens: RESPUESTA_TRUNCADA, CON_ERRORES y
 PASS  build_context restaurado tras la prueba de tiempos
 
 === E3. Seguridad verificada por comportamiento (no solo por texto del código) ===
-PASS  un análisis completo hace solo 2 peticiones (GET tags, POST chat), ambas a Ollama local: ['GET http://127.0.0.1:36183/api/tags', 'POST http://127.0.0.1:36183/api/chat']
+PASS  un análisis completo hace solo 2 peticiones (GET tags, POST chat), ambas a Ollama local: ['GET http://127.0.0.1:34757/api/tags', 'POST http://127.0.0.1:34757/api/chat']
 PASS  todas las peticiones con allow_redirects=False
 PASS  todas las peticiones ignoran proxies del entorno
 PASS  todas las peticiones tienen tiempo de espera
@@ -520,43 +523,59 @@ PASS  ai_analyst.py no importa dashboard_data/Supabase al cargarse (imports: ['_
 PASS  hechos, calendario e indicadores no usan red, IA ni Supabase (['__future__', 'datetime', 'exchange_calendars', 'math', 'pandas', 'src.indicators', 'src.market_calendar'])
 PASS  al terminar el grupo 1 no se cargó ningún módulo de Supabase/datos
 
+=== H. Batería real (tests/live_analyst_check.py): criterios de evaluación, sin red externa ===
+PASS  live_analyst_check usa el mismo módulo src.ai_analyst que se prueba
+PASS  texto erróneo (SPY): los tres errores plantados se detectan en su propia línea
+PASS  regresión: con SMA20 = SMA50 no se planta un cruce que sería correcto; se usa otra cifra real y se detecta
+PASS  regresión: sin SMA ni RSI el cruce de métricas se declara NO APLICABLE y los otros errores se detectan
+PASS  regresión: si el RSI real vale 99.9 la prueba no depende de ese valor (antes fallaba en falso)
+PASS  la cifra «inventada» se elige entre las que NO aparecen en el contexto
+PASS  regresión: advertencias del mismo código en OTRA línea no aprueban la prueba (no pasa por casualidad)
+PASS  con un solo error plantado la prueba no es concluyente (no aprueba)
+PASS  truncamiento: corte de Ollama + RESPUESTA_TRUNCADA = OK
+PASS  regresión: corte de Ollama sin RESPUESTA_TRUNCADA = FALLO (SECCION_FALTANTE sola no basta)
+PASS  regresión: si el modelo termina antes del límite o Ollama no informa el motivo, NO_CONCLUYENTE (antes OK)
+PASS  RESPUESTA_TRUNCADA sin corte de Ollama = FALLO
+PASS  run_truncation_check con corte real del servidor de prueba: OK y num_predict enviado = 60
+PASS  sin done_reason: NO_CONCLUYENTE
+PASS  regresión: un error de Ollama da FALLO (antes no contaba)
+PASS  ask_model, NUM_PREDICT y build_context restaurados tras la prueba de truncamiento
+
 ############################################################
 GRUPO 2 - INTEGRACIÓN con src/dashboard_data.py REAL y Supabase SIMULADO
 ############################################################
       Grupo 2: PENDIENTE: no solicitado (ejecuta con --integracion)
 
 ============================================================
-GRUPO 1 (aislado):     475 de 475 pruebas correctas
+GRUPO 1 (aislado):     491 de 491 pruebas correctas
 GRUPO 2 (integración): PENDIENTE: no solicitado (ejecuta con --integracion)
 Ollama y Qwen reales: NO probados por este archivo.
-código de salida: 0
+Código de salida: 0
+PASS=491 FAIL=0
 
-### 2) Python 3.13.18 | pandas 3.0.5 | numpy 2.5.3 | exchange_calendars 4.13.4 - -W error (resumen)
-GRUPO 1 (aislado):     475 de 475 pruebas correctas
+################ B
+Entorno: Python 3.13.18 | pandas 3.0.5 | numpy 2.5.3 | requests 2.34.2 | exchange_calendars 4.13.4
+Comando: python -W error tests/test_analyst_offline.py
+============================================================
+GRUPO 1 (aislado):     491 de 491 pruebas correctas
 GRUPO 2 (integración): PENDIENTE: no solicitado (ejecuta con --integracion)
 Ollama y Qwen reales: NO probados por este archivo.
-PASS: 475 | FAIL: 0 | OMITIDAS: 0 | código de salida: 0
+Código de salida: 0
+PASS=491 FAIL=0
 
-### 3) Python 3.13.18 | pandas 2.3.3 | numpy 2.5.5 | exchange_calendars 4.13.4 - modo normal (resumen)
-    (con -W error, pandas 2.3.3 + numpy 2.5.5 emiten un DeprecationWarning propio al importar exchange_calendars: no es del analista)
-GRUPO 1 (aislado):     475 de 475 pruebas correctas
+################ C
+Entorno: Python 3.13.18 | pandas 2.3.3 | numpy 2.5.5 | requests 2.34.2 | exchange_calendars 4.13.4
+Comando: python  tests/test_analyst_offline.py
+============================================================
+GRUPO 1 (aislado):     491 de 491 pruebas correctas
 GRUPO 2 (integración): PENDIENTE: no solicitado (ejecuta con --integracion)
 Ollama y Qwen reales: NO probados por este archivo.
-PASS: 475 | FAIL: 0 | OMITIDAS: 0 | código de salida: 0
+Código de salida: 0
+PASS=491 FAIL=0
 
-### 4) --integracion (src/dashboard_data.py no disponible en este entorno)
-GRUPO 1 (aislado):     475 de 475 pruebas correctas
+################ D: --integracion (sin src/dashboard_data.py en este entorno)
+============================================================
+GRUPO 1 (aislado):     491 de 491 pruebas correctas
 GRUPO 2 (integración): PENDIENTE: no existe /home/claude/v9/src/dashboard_data.py
 Ollama y Qwen reales: NO probados por este archivo.
-código de salida: 2 (2 = integración pedida pero no ejecutable)
-
-### 5) Comprobaciones adicionales fuera de la suite
-- py_compile y pyflakes de los 6 archivos Python: OK
-- Importación aislada: no carga src.dashboard_data ni el cliente de Supabase
-- RSI de Wilder: coincide con implementación independiente (pandas ewm, diferencia 1e-14) y con el ejemplo de StockCharts (70.46)
-- Simulador de Supabase del arnés del grupo 2: 7 comprobaciones de filtros: OK
-- Robustez: 4000 textos aleatorios x 11 variantes de hechos (CLP=X, BTC-USD, 7203.T, instrumento None…): sin excepciones
-- Rendimiento: compute_facts con 5000 registros y calendario XNYS: 0.20 s
-- tests/live_analyst_check.py ejecutado con build_context y Ollama sustituidos en memoria: funciona (truncamiento y texto erróneo detectados)
-- Contraprueba: ai_analyst.py v2.5.1 + hechos 2.0 -> fallan 17 pruebas nuevas del validador; analyst_facts.py v2.5.1 -> la suite se interrumpe (faltan campos nuevos)
-- Dependencias nuevas (exchange_calendars y sus requisitos): todas py3-none-any (Python puro), Requires-Python >=3.10
+Código de salida: 2
